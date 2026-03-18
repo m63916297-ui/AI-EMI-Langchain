@@ -1,50 +1,13 @@
-from typing import Literal, TypedDict, List, Dict, Any, Optional
-from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, SystemMessage
+"""
+Agent Tools for AI Systems Assessment
+"""
+
+from typing import Dict, Any, List, Optional
 from langchain_core.tools import tool
-from pydantic import BaseModel, Field
-
-
-class QueryRoute(TypedDict):
-    target_agent: Literal["classifier", "rag", "reviewer", "orchestrator"]
-    reason: str
-    confidence: float
-
-
-class AgentState(TypedDict):
-    messages: List[BaseMessage]
-    current_agent: str
-    routing_decision: Optional[QueryRoute]
-    task_result: Optional[Dict[str, Any]]
-    module_context: Optional[Dict[str, Any]]
-
-
-class ClassificationInput(BaseModel):
-    message: str = Field(description="The message to classify")
-    channel: str = Field(
-        default="email", description="Source channel: email, whatsapp, web_form"
-    )
-
-
-class RAGInput(BaseModel):
-    question: str = Field(description="The question to answer")
-
-
-class ReviewInput(BaseModel):
-    system_description: str = Field(description="The system design to review")
-    focus_area: Optional[str] = Field(
-        default=None, description="Specific area to focus on"
-    )
-
-
-class AgentResponse(BaseModel):
-    success: bool
-    data: Dict[str, Any]
-    agent_name: str
-    message: str
 
 
 @tool
-def route_query(query: str) -> QueryRoute:
+def route_query(query: str) -> Dict[str, Any]:
     """
     Route user query to the appropriate specialized agent.
 
@@ -130,17 +93,13 @@ def get_module_info(module_id: Optional[str] = None) -> Dict[str, Any]:
     from app.data.modules import ModuleData
 
     if module_id:
-        for module in ModuleData.MODULES:
-            if module.module_id == module_id:
-                return {
-                    "module": module.model_dump(),
-                    "task_count": len(module.tasks),
-                    "tasks": [task.model_dump() for task in module.tasks],
-                }
+        result = ModuleData.get_module(module_id)
+        if result:
+            return {"module": result, "task_count": len(result.get("tasks", []))}
         return {"error": f"Module {module_id} not found"}
 
     return {
-        "modules": [module.model_dump() for module in ModuleData.MODULES],
+        "modules": ModuleData.get_all_modules(),
         "total_modules": len(ModuleData.MODULES),
         "total_tasks": sum(len(m.tasks) for m in ModuleData.MODULES),
     }
@@ -160,20 +119,10 @@ def get_task_detail(module_id: str, task_id: str) -> Dict[str, Any]:
     """
     from app.data.modules import ModuleData
 
-    for module in ModuleData.MODULES:
-        if module.module_id == module_id:
-            for task in module.tasks:
-                if task.task_id == task_id:
-                    return {
-                        "module_title": module.title,
-                        "module_description": module.description,
-                        "task": task.model_dump(),
-                        "has_code": task.code is not None,
-                        "has_content": task.content is not None,
-                    }
-            return {"error": f"Task {task_id} not found in module {module_id}"}
-
-    return {"error": f"Module {module_id} not found"}
+    result = ModuleData.get_task(module_id, task_id)
+    if result:
+        return result
+    return {"error": f"Task {task_id} not found in module {module_id}"}
 
 
 @tool
@@ -186,16 +135,7 @@ def list_modules() -> List[Dict[str, Any]]:
     """
     from app.data.modules import ModuleData
 
-    return [
-        {
-            "module_id": m.module_id,
-            "title": m.title,
-            "description": m.description,
-            "task_count": len(m.tasks),
-            "tasks": [{"task_id": t.task_id, "title": t.title} for t in m.tasks],
-        }
-        for m in ModuleData.MODULES
-    ]
+    return ModuleData.get_all_modules()
 
 
 @tool
@@ -313,7 +253,7 @@ def answer_with_rag(question: str) -> Dict[str, Any]:
     Returns:
         Answer with source citations
     """
-    from app.data.modules import ModuleData
+    import re
 
     knowledge_base = {
         "DOC_1": "Support hours are Monday to Friday from 8am to 6pm.",
@@ -322,7 +262,16 @@ def answer_with_rag(question: str) -> Dict[str, Any]:
     }
 
     keywords_map = {
-        "DOC_1": ["support", "hours", "monday", "friday", "time", "available", "open"],
+        "DOC_1": [
+            "support",
+            "hours",
+            "monday",
+            "friday",
+            "time",
+            "available",
+            "open",
+            "schedule",
+        ],
         "DOC_2": [
             "quotation",
             "quote",
@@ -332,24 +281,38 @@ def answer_with_rag(question: str) -> Dict[str, Any]:
             "respond",
             "answer",
             "24",
+            "business",
+            "how long",
         ],
-        "DOC_3": ["contract", "legal", "approval", "sign", "agreement"],
+        "DOC_3": [
+            "contract",
+            "legal",
+            "approval",
+            "sign",
+            "agreement",
+            "can i",
+            "need to",
+        ],
     }
 
     question_lower = question.lower()
-    question_words = set(question_lower.split())
+    question_words = set(re.findall(r"\w+", question_lower))
 
     scores = {}
     for doc_id, keywords in keywords_map.items():
-        score = len(set(keywords) & question_words)
+        score = 0
+        keyword_matches = len(set(keywords) & question_words)
+        score += keyword_matches * 0.3
+
         if "when" in question_words and doc_id == "DOC_1":
-            score += 1
+            score += 0.4
         if "how long" in question_lower or "time" in question_words:
             if doc_id in ["DOC_1", "DOC_2"]:
-                score += 1
+                score += 0.3
         if "contract" in question_words or "sign" in question_words:
             if doc_id == "DOC_3":
-                score += 2
+                score += 0.5
+
         scores[doc_id] = score
 
     relevant_docs = sorted(scores.items(), key=lambda x: x[1], reverse=True)
@@ -408,8 +371,8 @@ def review_system_design(
                 "Specify statistical baseline methods (CUSUM, EWMA)",
                 "Define data quality SLAs (<1% missing values)",
                 "Implement drift detection mechanisms",
-                "Set concrete latency requirements",
-                "Define mandatory human review points",
+                "Set concrete latency requirements (e.g., 5-minute windows)",
+                "Define mandatory human review points for high-impact alerts",
             ]
         )
 
@@ -417,16 +380,18 @@ def review_system_design(
         if focus_area == "metrics":
             concerns.append("'High accuracy' is meaningless for anomaly detection")
             recommendations.append(
-                "Use precision@k, recall on known incidents, MTTD metrics"
+                "Use precision@k (>80%), recall (>95%), MTTD metrics"
             )
         elif focus_area == "deployment":
             concerns.append("No stress testing or shadow mode mentioned")
-            recommendations.append("Implement pre-production validation strategy")
+            recommendations.append(
+                "Implement pre-production validation: backtesting, shadow mode, red team"
+            )
 
     return {
         "concerns": concerns,
         "recommendations": recommendations,
-        "overall_assessment": "Requires significant improvement for production deployment",
+        "overall_assessment": "Requires significant improvement for production deployment. Key issues: undefined metrics, no latency specs, no human oversight, no drift detection.",
     }
 
 

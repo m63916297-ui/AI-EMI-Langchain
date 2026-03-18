@@ -1,8 +1,6 @@
 """
 AI Systems Assessment Platform
-Multi-agent system using LangChain and Streamlit
-
-For Streamlit Cloud deployment, use app.py as entry point
+Entry point for Streamlit Cloud
 """
 
 import os
