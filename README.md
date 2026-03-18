@@ -1,94 +1,56 @@
 # AI Systems Assessment Platform
 
-Multi-agent system using LangChain and Streamlit for visualizing modules and tasks from the technical assessment.
+Streamlit application for visualizing modules and tasks from the technical assessment document.
 
-## Architecture
+## Quick Start
 
-```
-Agent-EMI/
-├── app/
-│   ├── agents/          # Multi-agent system
-│   │   ├── factory.py   # Agent factory and manager
-│   │   └── tools.py     # Agent tools
-│   ├── data/            # Module/task data
-│   │   └── modules.py   # Data models
-│   ├── ui/              # Streamlit UI
-│   │   └── streamlit_app.py
-│   └── config.py        # Configuration
-├── app.py               # Entry point for Streamlit Cloud
-├── main.py              # Entry point for local development
-├── requirements.txt    # Dependencies
-└── .env.example        # Environment variables
-```
-
-## Installation (Local Development)
-
-1. Create a virtual environment:
 ```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-2. Install dependencies:
-```bash
+cd Agent-EMI
 pip install -r requirements.txt
-```
-
-3. Configure environment (optional for demo mode):
-```bash
-cp .env.example .env
-# Edit .env and add your OpenAI API key
-```
-
-4. Run locally:
-```bash
-streamlit run main.py
-# Or use app.py: streamlit run app.py
+streamlit run app.py
 ```
 
 The application will open at `http://localhost:8501`.
 
-## Deployment to Streamlit Cloud
+## Project Structure
 
-### Option 1: GitHub Repository
-
-1. Push your code to a GitHub repository
-2. Go to [Streamlit Cloud](https://share.streamlit.io)
-3. Connect your GitHub account
-4. Select your repository and branch
-5. Set the main file path to: `app.py`
-6. Click "Deploy"
-
-### Option 2: Environment Variables
-
-After deployment, you can set secrets in Streamlit Cloud:
-
-1. Go to your app settings
-2. Click on "Secrets"
-3. Add your OpenAI API key:
-```toml
-OPENAI_API_KEY = "your-api-key-here"
+```
+Agent-EMI/
+├── app.py                   # Main entry point for Streamlit
+├── main.py                 # Alternative entry point
+├── requirements.txt         # Python dependencies
+├── .env.example            # Environment variables template
+├── task.txt                # Original technical assessment document
+├── README.md               # This file
+└── app/
+    ├── __init__.py
+    ├── config.py           # Application configuration
+    ├── data/
+    │   ├── __init__.py
+    │   └── modules.py      # Module data and demo functions
+    └── ui/
+        ├── __init__.py
+        └── streamlit_app.py # Streamlit UI components
 ```
 
 ## Features
 
-- **Multi-Agent System**: Orchestrator, Classifier, RAG Specialist, and Reviewer agents
-- **Module Visualization**: View all 3 modules and their tasks
+- **3 Complete Modules** with full task content from task.txt
 - **Interactive Demos**:
-  - Message Classification: Classify business messages
-  - RAG Q&A: Ask questions about company policies
-  - Technical Review: Review system designs
-- **Task Details**: View code and content for each task
-- **API Key Optional**: Works in demo mode without API key
+  - Message Classification - Classify business messages into categories
+  - RAG Q&A System - Ask questions about company policies
+  - Technical Design Review - Review system designs for production
+- **Demo Mode** - Works without API key
+- **All in English**
 
-## Modules
+## Modules Overview
 
 ### Module 1: Message Classification Using an LLM
 - Task 1: Prompt Design
 - Task 2: Classification Function (Simulated)
 - Task 3: Examples
 
-### Module 2: Mini RAG System (No External Files)
+### Module 2: Mini RAG System
 - Task 1: Implementation
 - Task 2: Explanation
 
@@ -98,23 +60,50 @@ OPENAI_API_KEY = "your-api-key-here"
 - Task 3: Evaluation & Validation Strategy
 - Task 4: Corrected Technical Summary
 
-## API Configuration
+## Navigation
 
-The application works in two modes:
+The app sidebar provides navigation to:
+- Home - Overview of all modules
+- Modules Overview - Detailed view of all modules
+- Module 1: Classification - Message classification demo
+- Module 2: RAG System - Q&A demo
+- Module 3: Design Review - System review demo
 
-### Demo Mode (No API Key)
-- All demos work using simulated responses
-- Classification, RAG, and Review features available
-- Limited to predefined responses
+Each module page has three tabs:
+- **Tasks** - List of tasks in the module
+- **Demo** - Interactive demo for that module
+- **Details** - Full content, code, and examples for each task
 
-### Full Mode (With OpenAI API Key)
-1. Get an API key from [OpenAI](https://platform.openai.com/api-keys)
-2. Add it to `.env` locally or as a secret in Streamlit Cloud
-3. Full LLM-powered features enabled
+## Deployment
+
+### Local Deployment
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+### Streamlit Cloud Deployment
+1. Push your code to a GitHub repository
+2. Go to [Streamlit Cloud](https://share.streamlit.io)
+3. Connect your GitHub account
+4. Select your repository
+5. Set the main file path to: `app.py`
+6. Click "Deploy"
+
+### Environment Variables (Optional)
+
+For full LLM integration, create a `.env` file:
+```bash
+cp .env.example .env
+# Edit .env and add your OpenAI API key
+OPENAI_API_KEY=your-api-key-here
+```
 
 ## Requirements
 
-- Python 3.9+
-- Streamlit 1.28+
-- LangChain 0.1.0+
-- OpenAI API key (optional for demo mode)
+- Python 3.9 or higher
+- Streamlit 1.28 or higher
+
+## License
+
+MIT
