@@ -1,14 +1,11 @@
 """
 AI Systems Assessment Platform
-Multi-agent system using LangChain and Streamlit
-Entry point for local development
 """
 
-import os
 import sys
+import os
 
-dir_path = os.path.dirname(os.path.realpath(__file__))
-sys.path.insert(0, dir_path)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app.ui.streamlit_app import main
 
